@@ -19,6 +19,7 @@ import {
   Card,
   Empty,
   ErrorBox,
+  FilterTabs,
   Loading,
   PageHeader,
   Select,
@@ -135,31 +136,23 @@ export default function KycPage() {
         description="Customers by identity-verification status, longest waiting first."
       />
 
-      <div role="tablist" className="mb-4 flex flex-wrap gap-1 border-b border-surface-border">
-        {KYC_QUEUE_STATUSES.map((tab) => {
-          const active = tab === status;
+      <FilterTabs
+        className="mb-4"
+        options={KYC_QUEUE_STATUSES.map((tab) => {
           const count = counts.data?.[tab];
-          return (
-            <button
-              key={tab}
-              role="tab"
-              type="button"
-              aria-selected={active}
-              onClick={() => setStatus(tab)}
-              className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold transition-colors ${
-                active
-                  ? "border-primary text-primary-soft"
-                  : "border-transparent text-muted hover:text-foreground"
-              }`}
-            >
-              {tab === "NONE" ? "No check" : humanize(tab)}
-              {count !== undefined && (
-                <span className="ml-2 text-xs tabular-nums text-muted">{count}</span>
-              )}
-            </button>
-          );
+          return {
+            value: tab,
+            label: (
+              <>
+                {tab === "NONE" ? "No check" : humanize(tab)}
+                {count !== undefined && <span className="ml-2 text-xs tabular-nums opacity-80">{count}</span>}
+              </>
+            ),
+          };
         })}
-      </div>
+        value={status}
+        onChange={setStatus}
+      />
       <p className="mb-4 text-xs text-muted">{KYC_QUEUE_HINTS[status]}</p>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">

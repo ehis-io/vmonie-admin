@@ -14,6 +14,7 @@ import {
   Card,
   Empty,
   ErrorBox,
+  FilterTabs,
   Loading,
   Notice,
   PageHeader,
@@ -74,27 +75,17 @@ export default function SalesLeadsPage() {
       {me && !allowed && <Notice>{requiredHint("viewSalesLeads")}.</Notice>}
       {allowed && (
         <>
-          <div className="mb-3 flex flex-wrap gap-2" role="tablist">
-            {[...STATUSES, "" as const].map((s) => (
-              <button
-                key={s || "all"}
-                role="tab"
-                aria-selected={status === s}
-                onClick={() => {
-                  setStatus(s);
-                  setStack([]);
-                }}
-                className={`rounded-lg px-3 py-1.5 text-sm ${
-                  status === s
-                    ? "bg-primary text-white"
-                    : "border border-surface-border bg-surface"
-                }`}
-              >
-                {s ? humanize(s) : "All"}
-                {s && res.data?.counts[s] ? ` (${res.data.counts[s]})` : ""}
-              </button>
-            ))}
-          </div>
+          <FilterTabs
+            options={[...STATUSES, "" as const].map((s) => ({
+              value: s,
+              label: `${s ? humanize(s) : "All"}${s && res.data?.counts[s] ? ` (${res.data.counts[s]})` : ""}`,
+            }))}
+            value={status}
+            onChange={(s) => {
+              setStatus(s);
+              setStack([]);
+            }}
+          />
           <ErrorBox error={res.error} />
           {res.loading && !res.data ? (
             <Loading />

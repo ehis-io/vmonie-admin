@@ -16,6 +16,7 @@ import {
   Card,
   Empty,
   ErrorBox,
+  FilterTabs,
   Json,
   Loading,
   PageHeader,
@@ -206,21 +207,11 @@ export default function ReconciliationPage() {
         description="Differences between our ledger and the partner bank's records."
       />
       <RunReconciliation onRan={() => setRuns((n) => n + 1)} />
-      <div className="mb-3 flex gap-2" role="tablist">
-        {(["OPEN", "RESOLVED"] as const).map((s) => (
-          <button
-            key={s}
-            role="tab"
-            aria-selected={tab === s}
-            onClick={() => setTab(s)}
-            className={`rounded-lg px-3 py-1.5 text-sm ${
-              tab === s ? "bg-primary text-white" : "border border-surface-border bg-surface"
-            }`}
-          >
-            {humanize(s)}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        options={(["OPEN", "RESOLVED"] as const).map((s) => ({ value: s, label: humanize(s) }))}
+        value={tab}
+        onChange={setTab}
+      />
       <Exceptions key={`${tab}-${runs}`} status={tab} />
     </>
   );

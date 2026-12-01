@@ -19,6 +19,7 @@ import {
   Card,
   Empty,
   ErrorBox,
+  FilterTabs,
   Loading,
   Notice,
   PageHeader,
@@ -154,21 +155,11 @@ export default function CompliancePage() {
         </div>
       )}
 
-      <div className="mb-3 flex flex-wrap gap-2" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={`rounded-lg px-3 py-1.5 text-sm ${
-              tab === t.key ? "bg-primary text-white" : "border border-surface-border bg-surface"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        options={TABS.map((t) => ({ value: t.key, label: t.label }))}
+        value={tab}
+        onChange={setTab}
+      />
 
       {tab === "review" && (
         <Card>
@@ -297,19 +288,13 @@ export default function CompliancePage() {
       {tab === "all" && (
         <Card
           actions={
-            <div className="flex flex-wrap gap-1">
-              {STATUS_FILTERS.map((f) => (
-                <button
-                  key={f || "all"}
-                  onClick={() => setStatusFilter(f)}
-                  className={`rounded px-2 py-1 text-xs ${
-                    statusFilter === f ? "bg-primary text-white" : "border border-surface-border"
-                  }`}
-                >
-                  {f ? humanize(f) : "All"}
-                </button>
-              ))}
-            </div>
+            <FilterTabs
+              compact
+              className=""
+              options={STATUS_FILTERS.map((f) => ({ value: f, label: f ? humanize(f) : "All" }))}
+              value={statusFilter}
+              onChange={setStatusFilter}
+            />
           }
           title="Newest 100"
         >

@@ -12,9 +12,11 @@ import type { Adjustment } from "../../../lib/types";
 import { ConfirmAction } from "../../../components/ConfirmAction";
 import {
   Badge,
+  buttonClass,
   Card,
   Empty,
   ErrorBox,
+  FilterTabs,
   Loading,
   Notice,
   PageHeader,
@@ -43,7 +45,7 @@ export default function AdjustmentsPage() {
           canRequest ? (
             <Link
               href="/dashboard/adjustments/new"
-              className="rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-white hover:bg-primary-hover"
+              className={buttonClass()}
             >
               Request adjustment
             </Link>
@@ -54,21 +56,11 @@ export default function AdjustmentsPage() {
           )
         }
       />
-      <div className="mb-3 flex flex-wrap gap-2" role="tablist">
-        {TABS.map((s) => (
-          <button
-            key={s || "all"}
-            role="tab"
-            aria-selected={status === s}
-            onClick={() => setStatus(s)}
-            className={`rounded-lg px-3 py-1.5 text-sm ${
-              status === s ? "bg-primary text-white" : "border border-surface-border bg-surface"
-            }`}
-          >
-            {s ? humanize(s) : "All"}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        options={TABS.map((s) => ({ value: s, label: s ? humanize(s) : "All" }))}
+        value={status}
+        onChange={setStatus}
+      />
       <Card>
         <ErrorBox error={res.error} />
         {!res.data && res.loading && <Loading />}
