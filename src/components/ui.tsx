@@ -23,6 +23,12 @@ const BUTTON: Record<ButtonVariant, string> = {
   ghost: "text-primary-soft hover:text-foreground hover:bg-surface-raised",
 };
 
+/** The Button look, for a link that should look like one. */
+export const buttonClass = (variant: ButtonVariant = "primary", size: "sm" | "md" = "md") =>
+  `inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+    size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm"
+  } ${BUTTON[variant]}`;
+
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -44,9 +50,7 @@ export function Button({
       {...props}
       // After the spread: a caller cannot re-enable a button mid-request.
       disabled={busy || props.disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-        size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm"
-      } ${BUTTON[variant]} ${className}`}
+      className={`${buttonClass(variant, size)} ${className}`}
     >
       {busy && (
         <svg
@@ -152,6 +156,43 @@ export function Card({
   );
 }
 
+/**
+ * A row of filter tabs (status, queue). `compact` is the small size for a
+ * card header.
+ */
+export function FilterTabs<T extends string>({
+  options,
+  value,
+  onChange,
+  compact = false,
+  className = "mb-3",
+}: {
+  options: readonly { value: T; label: React.ReactNode }[];
+  value: T;
+  onChange: (value: T) => void;
+  compact?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`flex flex-wrap ${compact ? "gap-1" : "gap-2"} ${className}`} role="tablist">
+      {options.map((o) => (
+        <button
+          key={o.value || "all"}
+          type="button"
+          role="tab"
+          aria-selected={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={`${compact ? "rounded px-2 py-1 text-xs" : "rounded-lg px-3 py-1.5 text-sm"} ${
+            value === o.value ? "bg-primary text-white" : "border border-surface-border bg-surface"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PageHeader({
   title,
   description,
@@ -188,7 +229,7 @@ export function StatTile({
     <div
       className={`card fade-in h-full p-4 ${warn ? "border-warning/40 bg-warning/5" : ""}`}
     >
-      <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-muted">{label}</p>
       <div className={`mt-1 text-2xl font-bold tabular-nums ${warn ? "text-warning" : "text-foreground"}`}>
         {value}
       </div>
@@ -248,7 +289,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   OPEN: "warning",
   PENDING_APPROVAL: "warning",
   COMING_SOON: "warning",
-  SUSPENDED: "warning",
+  SUSPENDED: "danger",
   INVITED: "info",
   DISABLED: "neutral",
   PENDING: "info",
@@ -288,7 +329,7 @@ export function Badge({
       : "neutral";
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${TONES[t]} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded border px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${TONES[t]} ${className}`}
     >
       {word ? humanize(children as string) : children}
     </span>
@@ -378,7 +419,7 @@ export function Table({
     <div className="overflow-x-auto rounded-lg border border-surface-border">
       <table className="w-full border-collapse text-left text-sm">
         <thead>
-          <tr className="border-b border-surface-border bg-surface/60 text-[10px] font-bold uppercase tracking-[0.15em] text-muted">
+          <tr className="border-b border-surface-border bg-surface/60 text-xs font-bold uppercase tracking-[0.15em] text-muted">
             {head.map((h, i) => (
               <th key={i} className="whitespace-nowrap px-4 py-3 font-semibold">
                 {h}
@@ -404,7 +445,7 @@ export function KeyValues({
     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
       {rows.map(([k, v]) => (
         <div key={k} className="min-w-0">
-          <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">{k}</dt>
+          <dt className="text-xs font-bold uppercase tracking-wider text-muted">{k}</dt>
           <dd className="mt-0.5 break-words text-sm text-foreground">{v ?? "—"}</dd>
         </div>
       ))}

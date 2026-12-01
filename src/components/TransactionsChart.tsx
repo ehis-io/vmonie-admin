@@ -25,7 +25,7 @@ export const SERIES: { key: SeriesKey; label: string; color: string }[] = [
 
 const HEIGHT = 240;
 const PAD = { top: 12, right: 16, bottom: 28, left: 44 };
-const GRID = "#283548";
+const GRID = "var(--surface-border)";
 const AXIS = "#3b4a61";
 
 /** "2026-11-06" → "6 Nov". The date is already a Lagos day. */

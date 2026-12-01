@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import React, { useRef, useState } from "react";
 import { describeError } from "../lib/api";
 import { can, requiredHint, useAdmin, type Permission } from "../lib/access";
+import { Modal } from "./Modal";
 import { Button, type ButtonProps, Select, TextArea } from "./ui";
 
 export interface ConfirmValues {
@@ -59,7 +59,6 @@ export function ConfirmAction(props: ConfirmActionProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
-  const id = useId();
 
   const hint = !permitted
     ? requiredHint(props.permission!)
@@ -113,23 +112,9 @@ export function ConfirmAction(props: ConfirmActionProps) {
       >
         {props.label}
       </Button>
-      {open &&
-        createPortal(
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onMouseDown={(e) => e.target === e.currentTarget && close()}
-        >
-          <form
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`${id}-title`}
-            onSubmit={submit}
-            onKeyDown={(e) => e.key === "Escape" && close()}
-            className="card w-full max-w-md space-y-4 p-6 shadow-2xl"
-          >
-            <h2 id={`${id}-title`} className="text-base font-semibold text-foreground">
-              {props.title}
-            </h2>
+      <Modal open={open} title={props.title} onClose={close}>
+        {() => (
+          <form onSubmit={submit} className="space-y-4">
             {props.description && (
               <div className="text-sm text-muted">
                 {props.description}
@@ -189,9 +174,8 @@ export function ConfirmAction(props: ConfirmActionProps) {
               </Button>
             </div>
           </form>
-        </div>,
-          document.body,
         )}
+      </Modal>
     </>
   );
 }
