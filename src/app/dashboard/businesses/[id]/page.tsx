@@ -8,7 +8,7 @@ import { formatDateTime, shortId } from "../../../../lib/format";
 import { formatKobo } from "../../../../lib/money";
 import { useDocumentTitle } from "../../../../lib/useDocumentTitle";
 import { useResource } from "../../../../lib/useResource";
-import type { BusinessDetail } from "../../../../lib/types";
+import type { BusinessDetail, BusinessKyb } from "../../../../lib/types";
 import { ConfirmAction } from "../../../../components/ConfirmAction";
 import {
   ApiKeysCard,
@@ -63,6 +63,7 @@ export default function BusinessDetailPage() {
   }
 
   const ownCreation = b.createdById === me?.id;
+  const kybReady = b.kyb.status === "SUBMITTED";
   // Keyed by the saved values so these editors reset after each save. The
   // webhook card is not: it holds a one-time secret across the reload.
   const ipKey = b.ipAllowlist.join(",");
@@ -84,21 +85,23 @@ export default function BusinessDetailPage() {
         description={`Business API account · created ${formatDateTime(b.createdAt)}`}
         actions={
           <>
-            {b.status === "PENDING" && ownCreation && me && isOwner(me.roles) && (
+            {b.status === "PENDING" && kybReady && ownCreation && me && isOwner(me.roles) && (
               <SelfApproveBusiness
                 businessId={b.id}
                 businessName={b.name}
                 onDone={res.reload}
               />
             )}
-            {b.status === "PENDING" && !(ownCreation && me && isOwner(me.roles)) && (
+            {b.status === "PENDING" && !(kybReady && ownCreation && me && isOwner(me.roles)) && (
               <ConfirmAction
                 label="Approve"
                 permission="approveBusiness"
                 disabledReason={
-                  ownCreation
-                    ? "You created this business; a different person must approve it (four-eyes)"
-                    : undefined
+                  !kybReady
+                    ? "Waiting for the business to finish its KYB in the dashboard"
+                    : ownCreation
+                      ? "You created this business; a different person must approve it (four-eyes)"
+                      : undefined
                 }
                 variant="primary"
                 size="md"
@@ -107,7 +110,7 @@ export default function BusinessDetailPage() {
                   <>
                     <strong>{b.name}</strong> becomes Active: its wallet opens, it
                     can be funded, and its API keys start working. Check its
-                    registration and contact details first.
+                    KYB (CAC record and director) and contact details first.
                   </>
                 }
                 onConfirm={() => api.post(`/admin/businesses/${b.id}/approve`)}
@@ -172,9 +175,12 @@ export default function BusinessDetailPage() {
       <ErrorBox error={res.error} />
       {b.status === "PENDING" && (
         <Alert tone="warning" className="mb-4">
-          Waiting for approval by a COMPLIANCE admin other than the one who
-          created it{ownCreation ? " (you)" : ""}. It cannot be funded or call the
-          API until then.
+          {kybReady
+            ? <>Waiting for approval by a COMPLIANCE admin other than the one who
+              created it{ownCreation ? " (you)" : ""}.</>
+            : <>Waiting for the business owner to verify the business (KYB) in
+              their dashboard: invite an owner if there isn&apos;t one.</>}{" "}
+          It cannot be funded or call the API until it is approved.
         </Alert>
       )}
 
@@ -205,6 +211,13 @@ export default function BusinessDetailPage() {
       </div>
 
       <div className="space-y-4">
+        <KybCard
+          kyb={b.kyb}
+          businessName={b.name}
+          pending={b.status === "PENDING"}
+          onReopen={(reason) => api.post(`/admin/businesses/${b.id}/kyb/reopen`, { reason })}
+          onChanged={res.reload}
+        />
         <UsersCard business={b} />
         <ApiKeysCard business={b} onChanged={res.reload} />
         <div className="grid gap-4 xl:grid-cols-2">
@@ -217,5 +230,106 @@ export default function BusinessDetailPage() {
         <BusinessTransactionsCard businessId={b.id} />
       </div>
     </>
+  );
+}
+
+const KYB_LABEL: Record<BusinessKyb["status"], string> = {
+  NOT_STARTED: "Not started",
+  COMPANY_FOUND: "Company found, director not confirmed",
+  SUBMITTED: "Submitted",
+};
+
+/**
+ * What the owner proved in the dashboard: the CAC record Dojah returned, and
+ * the director whose BVN name matched it. Compare the registered name with
+ * the business name before approving.
+ */
+function KybCard({
+  kyb,
+  businessName,
+  pending,
+  onReopen,
+  onChanged,
+}: {
+  kyb: BusinessKyb;
+  businessName: string;
+  pending: boolean;
+  onReopen: (reason: string) => Promise<unknown>;
+  onChanged: () => void;
+}) {
+  const c = kyb.company;
+  return (
+    <Card
+      title={
+        <span className="inline-flex items-center gap-2">
+          KYB <Badge>{KYB_LABEL[kyb.status]}</Badge>
+        </span>
+      }
+      actions={
+        pending &&
+        kyb.status !== "NOT_STARTED" && (
+          <ConfirmAction
+            label="Reopen KYB"
+            permission="approveBusiness"
+            title="Reopen KYB"
+            description="The owner does the KYB again from the start, with a fresh allowance of checks. Use it for a wrong company, or when they ran out of checks."
+            textField={REASON}
+            onConfirm={({ text }) => onReopen(text)}
+            onDone={onChanged}
+          />
+        )
+      }
+    >
+      {!c ? (
+        <p className="text-sm text-muted">
+          The owner hasn&apos;t looked up the company yet. {kyb.lookupsLeft} checks left.
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {c.name.toUpperCase() !== businessName.toUpperCase() && (
+            <Alert tone="warning">
+              The CAC name <strong>{c.name}</strong> differs from the name on this
+              account, <strong>{businessName}</strong>. Check they are the same
+              business.
+            </Alert>
+          )}
+          <KeyValues
+            rows={[
+              ["Registered name", c.name],
+              ["Number", `${c.rcNumber} (${c.type})`],
+              ["CAC status", c.status ?? "Unknown: CAC gave none, check it"],
+              ["Registered on", c.registeredOn ?? "—"],
+              ["Address", c.address ?? "—"],
+              ["Nature of business", c.natureOfBusiness ?? "—"],
+              [
+                "Director confirmed",
+                kyb.director
+                  ? `${kyb.director.firstName} ${kyb.director.lastName} (${kyb.director.role}), BVN ending ${kyb.director.bvnLast4}`
+                  : "—",
+              ],
+              ["Submitted", kyb.submittedAt ? formatDateTime(kyb.submittedAt) : "—"],
+              ["Checks left", String(kyb.lookupsLeft)],
+            ]}
+          />
+          <div>
+            <p className="mb-1 text-xs font-bold uppercase tracking-wider text-muted">
+              People on the CAC record
+            </p>
+            {c.affiliates.length === 0 ? (
+              <p className="text-sm text-muted">None listed.</p>
+            ) : (
+              <ul className="text-sm text-foreground">
+                {c.affiliates.map((a, i) => (
+                  <li key={i}>
+                    {a.firstName} {a.lastName}{" "}
+                    <span className="text-muted">· {a.role}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }

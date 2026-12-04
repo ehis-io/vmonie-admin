@@ -673,6 +673,8 @@ export interface BusinessSummary {
   contactEmail: string;
   contactPhone: string | null;
   status: BusinessStatus;
+  /** The owner's KYB in the business dashboard; approval needs SUBMITTED. */
+  kybStatus: KybStatus;
   createdById: string;
   approvedById: string | null;
   approvedAt: string | null;
@@ -700,7 +702,31 @@ export interface BusinessDiscount {
   updatedAt?: string;
 }
 
+export type KybStatus = "NOT_STARTED" | "COMPANY_FOUND" | "SUBMITTED";
+
+/** The business's KYB: its CAC record (Dojah) and the director whose BVN matched. */
+export interface BusinessKyb {
+  status: KybStatus;
+  companyType: string | null;
+  company: {
+    name: string;
+    rcNumber: string;
+    type: string;
+    address?: string;
+    registeredOn?: string;
+    natureOfBusiness?: string;
+    /** On the CAC register, e.g. "Active"; absent when CAC gave none. */
+    status?: string;
+    email?: string;
+    affiliates: { firstName: string; lastName: string; role: string }[];
+  } | null;
+  director: { firstName: string; lastName: string; role: string; bvnLast4: string } | null;
+  lookupsLeft: number;
+  submittedAt: string | null;
+}
+
 export interface BusinessDetail extends BusinessListItem {
+  kyb: BusinessKyb;
   /** IPs or CIDR ranges API calls may come from. Empty = any address. */
   ipAllowlist: string[];
   webhookUrl: string | null;
