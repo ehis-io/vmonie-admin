@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { api, qs } from "../../../lib/api";
 import { can, requiredHint, useAdmin } from "../../../lib/access";
@@ -7,6 +8,7 @@ import { formatDateTime, humanize } from "../../../lib/format";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
 import { useResource } from "../../../lib/useResource";
 import type { SalesLead, SalesLeadStatus } from "../../../lib/types";
+import { ConfirmAction } from "../../../components/ConfirmAction";
 import { CursorPager } from "../../../components/CursorPager";
 import {
   Badge,
@@ -43,8 +45,9 @@ interface LeadPage {
 
 /**
  * "Talk to sales" enquiries from the business dashboard's sign-in page.
- * Each is also emailed to sales; here they are worked: contacted, onboarded
- * (create the business under Businesses), or closed as not a fit.
+ * Each is also emailed to sales and the staff who work leads; here they are
+ * worked: contacted, invited to onboard (which creates the business and
+ * invites the contact as its owner), or closed as not a fit.
  */
 export default function SalesLeadsPage() {
   useDocumentTitle("Sales leads");
@@ -63,7 +66,7 @@ export default function SalesLeadsPage() {
     <>
       <PageHeader
         title="Sales leads"
-        description="Businesses that asked to talk to sales from the Vmonie Business sign-in page. Each is also emailed to sales@vmonieweb.com."
+        description="Businesses that asked to talk to sales from the Vmonie Business sign-in page. Each is also emailed to sales@vmonieweb.com and to the staff who work leads."
         actions={
           allowed && (
             <Button variant="secondary" busy={res.loading} onClick={res.reload}>
@@ -123,6 +126,7 @@ function LeadCard({
   const [notes, setNotes] = useState(lead.notes ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [inviteFailed, setInviteFailed] = useState(false);
   const dirty = status !== lead.status || notes !== (lead.notes ?? "");
 
   const save = async () => {
@@ -199,6 +203,46 @@ function LeadCard({
           )}
         </dl>
         <div className="space-y-3">
+          {lead.businessId ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="text-muted">Invited to onboard.</span>
+              <Link
+                href={`/dashboard/businesses/${lead.businessId}`}
+                className="text-primary-soft hover:underline"
+              >
+                View business
+              </Link>
+            </div>
+          ) : (
+            <ConfirmAction
+              label="Invite to onboard"
+              permission="createBusiness"
+              variant="primary"
+              title={`Invite ${lead.businessName} to onboard`}
+              description={
+                <>
+                  Creates {lead.businessName} as a pending business and emails {lead.contactName} (
+                  {lead.email}) a link to set up the dashboard as its owner. They do their KYB there,
+                  then a second person approves the business. The lead is marked onboarded.
+                </>
+              }
+              confirmLabel="Create and invite"
+              onConfirm={() =>
+                api.post<{ businessId: string; invited: boolean }>(
+                  `/admin/sales-leads/${lead.id}/onboard`,
+                )
+              }
+              onDone={(r) => {
+                setInviteFailed(!(r as { invited: boolean }).invited);
+                onSaved();
+              }}
+            />
+          )}
+          {inviteFailed && (
+            <Notice>
+              The business was created but the invite email failed. Re-send it from the business page.
+            </Notice>
+          )}
           <ErrorBox error={error} />
           <Select
             label="Status"
