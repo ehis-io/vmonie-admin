@@ -782,6 +782,8 @@ export interface SalesLead {
   message: string | null;
   status: SalesLeadStatus;
   notes: string | null;
+  /** The business it was onboarded as, by "Invite to onboard". */
+  businessId: string | null;
   createdAt: string;
   updatedAt: string;
 }
