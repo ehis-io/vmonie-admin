@@ -89,7 +89,7 @@ export default function PartnersPage() {
             selection={s.banking}
             permission="selectBankingPartner"
             roleNote="Only the owner (SUPER_ADMIN) can change the banking partner."
-            effect={`Takes effect when the server next restarts. Nothing moves: the ${s.banking.accountsAtRunning.toLocaleString()} account(s) open at ${nameOf(s.banking.running)} keep their money and account numbers there until they are migrated.`}
+            effect={`Takes effect when the server next restarts. The ${s.banking.accountsAtRunning.toLocaleString()} account(s) at ${nameOf(s.banking.running)} then move over in the background and each customer is sent a new account number. Balances and history stay as they are, and old numbers keep receiving money while ${nameOf(s.banking.running)}'s credentials stay in the server's settings.`}
             pending={
               s.banking.selected && s.banking.selected !== s.banking.running
                 ? `${nameOf(s.banking.selected)} is selected. The server keeps using ${nameOf(s.banking.running)} until it restarts.`
