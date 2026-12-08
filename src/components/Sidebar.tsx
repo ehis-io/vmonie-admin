@@ -37,6 +37,7 @@ const SECTIONS: { title?: string; links: NavLink[] }[] = [
         permission: "manageCompliance",
       },
       { href: "/dashboard/features", label: "Features" },
+      { href: "/dashboard/partners", label: "Partners" },
       { href: "/dashboard/referrals", label: "Referrals" },
     ],
   },
