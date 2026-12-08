@@ -32,6 +32,10 @@ export const PERMISSIONS = {
   // Feature switches (admin-features.controller.ts): any admin reads them,
   // OPERATIONS changes them.
   updateFeature: ["OPERATIONS"],
+  // Partners (admin-providers.controller.ts): any admin reads them. Bills
+  // switch live (OPERATIONS); banking is the owner's.
+  selectBillsPartner: ["OPERATIONS"],
+  selectBankingPartner: [],
   // Referral codes (admin-referrals.controller.ts): any admin reads them,
   // OPERATIONS makes and switches them.
   manageReferrals: ["OPERATIONS"],
