@@ -45,6 +45,10 @@ async function explain<T>(call: Promise<T>): Promise<T> {
         throw new Error(
           "The Vmonie Business dashboard address is not set up on the server, so no invitation can be sent. Ask engineering to configure it.",
         );
+      if (err.code === "NOT_INVITED")
+        throw new Error(
+          "They have already accepted the invitation, so the email can no longer be changed here.",
+        );
       if (err.code === "LAST_OWNER")
         throw new Error(
           "This is the business's only active owner. A business needs at least one: invite or promote another owner first, then disable this one.",
@@ -194,6 +198,46 @@ export function UsersCard({ business }: { business: BusinessDetail }) {
                           }
                           onDone={() => {
                             setSent(`New invitation sent to ${u.email}.`);
+                            res.reload();
+                          }}
+                        />
+                      )}
+                      {u.status === "INVITED" && (
+                        <ConfirmAction
+                          label="Change email"
+                          permission="manageBusinessUsers"
+                          disabledReason={closed ? "The business is closed" : undefined}
+                          title="Change invitation email"
+                          description={
+                            <>
+                              For an invitation sent to the wrong address. The link sent
+                              to <span className="font-mono">{u.email}</span> stops
+                              working and a new one goes to the new email.
+                            </>
+                          }
+                          textField={{
+                            label: "New email",
+                            minLength: 6,
+                            maxLength: 254,
+                            placeholder: "name@company.com",
+                          }}
+                          confirmLabel="Change and resend"
+                          onConfirm={async ({ text }) => {
+                            if (!/^\S+@\S+\.\S+$/.test(text))
+                              throw new Error("Enter a valid email address.");
+                            return explain(
+                              withBusinessAccessCode(business.id, (proof) =>
+                                api.post<BusinessUser>(`${base}/${u.id}/email`, {
+                                  email: text,
+                                  ...proof,
+                                }),
+                              ),
+                            );
+                          }}
+                          onDone={(r) => {
+                            setSent(
+                              `Invitation sent to ${(r as BusinessUser).email}. The old link no longer works.`,
+                            );
                             res.reload();
                           }}
                         />
