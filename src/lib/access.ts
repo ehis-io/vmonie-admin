@@ -68,6 +68,9 @@ export const PERMISSIONS = {
   // People who sign in to the business's own dashboard.
   viewBusinessUsers: ["SUPPORT", "OPERATIONS", "COMPLIANCE"],
   manageBusinessUsers: ["OPERATIONS", "COMPLIANCE"],
+  // Files staff keep for a business's review (business-documents.service.ts).
+  businessDocuments: ["OPERATIONS", "COMPLIANCE"],
+  deleteBusinessDocument: ["COMPLIANCE"],
 } satisfies Record<string, AdminRole[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
