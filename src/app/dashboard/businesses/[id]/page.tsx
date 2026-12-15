@@ -317,6 +317,18 @@ function KybCard({
               married name); otherwise reopen the KYB.
             </Alert>
           )}
+          {kyb.flags?.includes("DIRECTOR_NOT_ON_CAC") && kyb.director && (
+            <Alert tone="danger">
+              <strong>Review:</strong> CAC&apos;s list of directors was unavailable when
+              the owner verified, so they typed{" "}
+              <strong>
+                {kyb.director.firstName} {kyb.director.lastName}
+              </strong>{" "}
+              themselves. The BVN was checked against that name, but not that this person
+              is on the CAC record: confirm it (a CAC status report, or the CAC portal)
+              before approving.
+            </Alert>
+          )}
           {c.name.toUpperCase() !== businessName.toUpperCase() && (
             <Alert tone="warning">
               The CAC name <strong>{c.name}</strong> differs from the name on this
@@ -355,7 +367,11 @@ function KybCard({
               People on the CAC record
             </p>
             {c.affiliates.length === 0 ? (
-              <p className="text-sm text-muted">None listed.</p>
+              <p className="text-sm text-muted">
+                {c.peopleUnavailable
+                  ? "Not available: CAC's detailed record was down at the lookup."
+                  : "None listed."}
+              </p>
             ) : (
               <ul className="text-sm text-foreground">
                 {c.affiliates.map((a, i) => (
