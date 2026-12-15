@@ -112,11 +112,11 @@ export default function BusinessDetailPage() {
                     <strong>{b.name}</strong> becomes Active: its wallet opens, it
                     can be funded, and its API keys start working. Check its
                     KYB (CAC record and director) and contact details first.
-                    {b.kyb.flags.length > 0 && (
+                    {(b.kyb.flags?.length ?? 0) > 0 && (
                       <>
                         {" "}
                         <strong>
-                          This KYB has {b.kyb.flags.length === 1 ? "a flag" : "flags"} to
+                          This KYB has {(b.kyb.flags?.length ?? 0) === 1 ? "a flag" : "flags"} to
                           review: see the KYB card.
                         </strong>
                       </>
@@ -298,14 +298,14 @@ function KybCard({
         </p>
       ) : (
         <div className="space-y-4">
-          {kyb.flags.includes("CAC_NOT_ACTIVE") && (
+          {kyb.flags?.includes("CAC_NOT_ACTIVE") && (
             <Alert tone="danger">
               <strong>Review:</strong> the CAC register lists this company as{" "}
               <strong>{c.status}</strong>, not active. Often it is only late annual
               returns; ask the business for proof it is trading before approving.
             </Alert>
           )}
-          {kyb.flags.includes("NAME_MISMATCH") && kyb.director && (
+          {kyb.flags?.includes("NAME_MISMATCH") && kyb.director && (
             <Alert tone="danger">
               <strong>Review:</strong> the owner chose{" "}
               <strong>

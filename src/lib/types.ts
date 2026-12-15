@@ -730,8 +730,9 @@ export interface BusinessKyb {
     /** False when the BVN name did not match the CAC person. */
     nameMatched?: boolean;
   } | null;
-  /** What the approver must check: the owner was let through, not stopped. */
-  flags: ("CAC_NOT_ACTIVE" | "NAME_MISMATCH")[];
+  /** What the approver must check: the owner was let through, not stopped.
+   *  Absent from a backend older than the flags. */
+  flags?: ("CAC_NOT_ACTIVE" | "NAME_MISMATCH")[];
   lookupsLeft: number;
   submittedAt: string | null;
 }
