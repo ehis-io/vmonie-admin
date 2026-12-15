@@ -719,6 +719,8 @@ export interface BusinessKyb {
     status?: string;
     email?: string;
     affiliates: { firstName: string; lastName: string; role: string }[];
+    /** True when CAC answered without the company's people (the detailed lookup was down). */
+    peopleUnavailable?: boolean;
   } | null;
   director: {
     firstName: string;
@@ -729,10 +731,12 @@ export interface BusinessKyb {
     bvnName?: string;
     /** False when the BVN name did not match the CAC person. */
     nameMatched?: boolean;
+    /** False when the owner typed the name: CAC gave no list to choose from. */
+    onCacRecord?: boolean;
   } | null;
   /** What the approver must check: the owner was let through, not stopped.
    *  Absent from a backend older than the flags. */
-  flags?: ("CAC_NOT_ACTIVE" | "NAME_MISMATCH")[];
+  flags?: ("CAC_NOT_ACTIVE" | "NAME_MISMATCH" | "DIRECTOR_NOT_ON_CAC")[];
   lookupsLeft: number;
   submittedAt: string | null;
 }
