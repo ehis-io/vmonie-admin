@@ -149,13 +149,15 @@ async function request<T>(
   body?: unknown,
 ): Promise<T> {
   const t = getToken();
+  // FormData (a file upload) sets its own multipart Content-Type.
+  const form = body instanceof FormData;
   const response = await fetch(`${API_URL}${path}`, {
     method,
     headers: {
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(body !== undefined && !form ? { "Content-Type": "application/json" } : {}),
       ...(t ? { Authorization: `Bearer ${t}` } : {}),
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: form ? body : body !== undefined ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });
 
@@ -210,7 +212,35 @@ export const api = {
   get: <T>(path: string) => request<T>("GET", path),
   post: <T>(path: string, body: unknown = {}) => request<T>("POST", path, body),
   put: <T>(path: string, body: unknown = {}) => request<T>("PUT", path, body),
+  /** multipart/form-data, for a file upload. */
+  upload: <T>(path: string, form: FormData) => request<T>("POST", path, form),
 };
+
+/**
+ * Save a file the API serves (it needs the token, so a plain link won't do):
+ * fetch it and hand it to the browser as a download.
+ */
+export async function downloadFile(path: string, fileName: string): Promise<void> {
+  const t = getToken();
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: t ? { Authorization: `Bearer ${t}` } : {},
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const e = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
+    throw new ApiError(
+      response.status,
+      e.code ?? `HTTP_${response.status}`,
+      e.message || `Download failed (HTTP ${response.status})`,
+    );
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 /** Build a query string from the non-empty values. */
 export function qs(params: Record<string, string | undefined | null>): string {

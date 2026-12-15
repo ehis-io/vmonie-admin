@@ -720,9 +720,32 @@ export interface BusinessKyb {
     email?: string;
     affiliates: { firstName: string; lastName: string; role: string }[];
   } | null;
-  director: { firstName: string; lastName: string; role: string; bvnLast4: string } | null;
+  director: {
+    firstName: string;
+    lastName: string;
+    role: string;
+    bvnLast4: string;
+    /** The name the BVN is registered to (absent on older KYBs). */
+    bvnName?: string;
+    /** False when the BVN name did not match the CAC person. */
+    nameMatched?: boolean;
+  } | null;
+  /** What the approver must check: the owner was let through, not stopped.
+   *  Absent from a backend older than the flags. */
+  flags?: ("CAC_NOT_ACTIVE" | "NAME_MISMATCH")[];
   lookupsLeft: number;
   submittedAt: string | null;
+}
+
+/** A file staff keep on a business (GET /admin/businesses/:id/documents). */
+export interface BusinessDocument {
+  id: string;
+  label: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  uploadedById: string;
+  createdAt: string;
 }
 
 export interface BusinessDetail extends BusinessListItem {

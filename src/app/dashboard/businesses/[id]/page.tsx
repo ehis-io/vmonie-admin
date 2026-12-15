@@ -17,6 +17,7 @@ import {
 } from "../../../../components/business/AccessCards";
 import { SelfApproveBusiness } from "../../../../components/business/SelfApproveBusiness";
 import { UsersCard } from "../../../../components/business/UsersCard";
+import { DocumentsCard } from "../../../../components/business/DocumentsCard";
 import {
   BusinessTransactionsCard,
   VirtualAccountsCard,
@@ -111,6 +112,15 @@ export default function BusinessDetailPage() {
                     <strong>{b.name}</strong> becomes Active: its wallet opens, it
                     can be funded, and its API keys start working. Check its
                     KYB (CAC record and director) and contact details first.
+                    {(b.kyb.flags?.length ?? 0) > 0 && (
+                      <>
+                        {" "}
+                        <strong>
+                          This KYB has {(b.kyb.flags?.length ?? 0) === 1 ? "a flag" : "flags"} to
+                          review: see the KYB card.
+                        </strong>
+                      </>
+                    )}
                   </>
                 }
                 onConfirm={() => api.post(`/admin/businesses/${b.id}/approve`)}
@@ -218,6 +228,7 @@ export default function BusinessDetailPage() {
           onReopen={(reason) => api.post(`/admin/businesses/${b.id}/kyb/reopen`, { reason })}
           onChanged={res.reload}
         />
+        <DocumentsCard businessId={b.id} />
         <UsersCard business={b} />
         <ApiKeysCard business={b} onChanged={res.reload} />
         <div className="grid gap-4 xl:grid-cols-2">
@@ -240,9 +251,10 @@ const KYB_LABEL: Record<BusinessKyb["status"], string> = {
 };
 
 /**
- * What the owner proved in the dashboard: the CAC record Dojah returned, and
- * the director whose BVN name matched it. Compare the registered name with
- * the business name before approving.
+ * What the owner gave in the dashboard: the CAC record Dojah returned, and
+ * the director's BVN with the name it is registered to. The owner is not
+ * stopped by an inactive CAC status or a BVN in another name: those come
+ * here as flags for the approver to judge.
  */
 function KybCard({
   kyb,
@@ -286,6 +298,25 @@ function KybCard({
         </p>
       ) : (
         <div className="space-y-4">
+          {kyb.flags?.includes("CAC_NOT_ACTIVE") && (
+            <Alert tone="danger">
+              <strong>Review:</strong> the CAC register lists this company as{" "}
+              <strong>{c.status}</strong>, not active. Often it is only late annual
+              returns; ask the business for proof it is trading before approving.
+            </Alert>
+          )}
+          {kyb.flags?.includes("NAME_MISMATCH") && kyb.director && (
+            <Alert tone="danger">
+              <strong>Review:</strong> the owner chose{" "}
+              <strong>
+                {kyb.director.firstName} {kyb.director.lastName}
+              </strong>{" "}
+              from CAC, but the BVN is registered to{" "}
+              <strong>{kyb.director.bvnName ?? "someone else"}</strong>. Approve only if
+              they are clearly the same person (a short name, a spelling, a
+              married name); otherwise reopen the KYB.
+            </Alert>
+          )}
           {c.name.toUpperCase() !== businessName.toUpperCase() && (
             <Alert tone="warning">
               The CAC name <strong>{c.name}</strong> differs from the name on this
@@ -302,11 +333,19 @@ function KybCard({
               ["Address", c.address ?? "—"],
               ["Nature of business", c.natureOfBusiness ?? "—"],
               [
-                "Director confirmed",
+                "Director",
                 kyb.director
                   ? `${kyb.director.firstName} ${kyb.director.lastName} (${kyb.director.role}), BVN ending ${kyb.director.bvnLast4}`
                   : "—",
               ],
+              ...(kyb.director?.bvnName
+                ? [
+                    [
+                      "Name on BVN",
+                      `${kyb.director.bvnName}${kyb.director.nameMatched === false ? " (does not match)" : " (matches)"}`,
+                    ] as [string, string],
+                  ]
+                : []),
               ["Submitted", kyb.submittedAt ? formatDateTime(kyb.submittedAt) : "—"],
               ["Checks left", String(kyb.lookupsLeft)],
             ]}
