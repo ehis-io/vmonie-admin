@@ -317,6 +317,18 @@ function KybCard({
               married name); otherwise reopen the KYB.
             </Alert>
           )}
+          {kyb.flags?.includes("DOCUMENTS_TO_CHECK") && kyb.director && (
+            <Alert tone="danger">
+              <strong>Review:</strong> CAC lists no directors for this company, so the
+              owner uploaded the CAC document and the ID card of{" "}
+              <strong>
+                {kyb.director.firstName} {kyb.director.lastName}
+              </strong>{" "}
+              (in Documents below). Check the CAC document is this company, the ID is
+              genuine and in that name, and that the person is a director, before
+              approving. No BVN was checked.
+            </Alert>
+          )}
           {kyb.flags?.includes("DIRECTOR_NOT_ON_CAC") && kyb.director && (
             <Alert tone="danger">
               <strong>Review:</strong> CAC&apos;s list of directors was unavailable when
@@ -347,7 +359,7 @@ function KybCard({
               [
                 "Director",
                 kyb.director
-                  ? `${kyb.director.firstName} ${kyb.director.lastName} (${kyb.director.role}), BVN ending ${kyb.director.bvnLast4}`
+                  ? `${kyb.director.firstName} ${kyb.director.lastName} (${kyb.director.role}), ${kyb.director.bvnLast4 ? `BVN ending ${kyb.director.bvnLast4}` : "from uploaded documents"}`
                   : "—",
               ],
               ...(kyb.director?.bvnName
