@@ -60,6 +60,7 @@ export const PERMISSIONS = {
   viewBusinessWebhooks: ["SUPPORT", "OPERATIONS"],
   setBusinessDiscount: ["FINANCE"],
   setBusinessTopUpFee: ["FINANCE"],
+  resendApprovalEmail: ["COMPLIANCE", "OPERATIONS"],
   recordBusinessTopUp: ["OPERATIONS", "FINANCE"],
   viewBusinessTopUps: ["OPERATIONS", "FINANCE"],
   decideBusinessTopUp: ["FINANCE"],
