@@ -732,9 +732,9 @@ export interface BusinessKyb {
     bvnName?: string;
     /** False when the BVN name did not match the CAC person. */
     nameMatched?: boolean;
-    /** False when the owner typed the name: CAC gave no list to choose from. */
+    /** False when the name is not among the people on the CAC record. */
     onCacRecord?: boolean;
-    /** True when CAC listed no directors and the owner uploaded the CAC document and ID card. */
+    /** True when the owner uploaded the CAC document and the director's ID card instead of a BVN. */
     fromDocuments?: boolean;
   } | null;
   /** What the approver must check: the owner was let through, not stopped.
@@ -742,6 +742,14 @@ export interface BusinessKyb {
   flags?: ("CAC_NOT_ACTIVE" | "NAME_MISMATCH" | "DIRECTOR_NOT_ON_CAC" | "DOCUMENTS_TO_CHECK")[];
   lookupsLeft: number;
   submittedAt: string | null;
+  /** The RC or BN number the owner submitted (absent from an older backend). */
+  rcNumber?: string | null;
+  /** Submitted, and the server is still checking it with Dojah (CAC and BVN). */
+  checking?: boolean;
+  /** Server check tries so far (more than one: Dojah was down). */
+  checkAttempts?: number;
+  /** Why the check sent it back to the owner; status is NOT_STARTED again. */
+  returnedReason?: "COMPANY_NOT_FOUND" | "BVN_NOT_FOUND" | null;
   /** Vmonie staff approved it from documents they uploaded, without the owner's KYB. */
   verifiedByStaff?: boolean;
 }
