@@ -742,6 +742,8 @@ export interface BusinessKyb {
   flags?: ("CAC_NOT_ACTIVE" | "NAME_MISMATCH" | "DIRECTOR_NOT_ON_CAC" | "DOCUMENTS_TO_CHECK")[];
   lookupsLeft: number;
   submittedAt: string | null;
+  /** Vmonie staff approved it from documents they uploaded, without the owner's KYB. */
+  verifiedByStaff?: boolean;
 }
 
 /** A file staff keep on a business (GET /admin/businesses/:id/documents). */
