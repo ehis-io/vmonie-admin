@@ -68,7 +68,9 @@ export default function BusinessDetailPage() {
   }
 
   const ownCreation = b.createdById === me?.id;
-  const kybReady = b.kyb.status === "SUBMITTED";
+  // Submitted by the owner and checked by the server with Dojah.
+  const kybChecking = b.kyb.status === "SUBMITTED" && b.kyb.checking === true;
+  const kybReady = b.kyb.status === "SUBMITTED" && !kybChecking;
   // Keyed by the saved values so these editors reset after each save. The
   // webhook card is not: it holds a one-time secret across the reload.
   const ipKey = b.ipAllowlist.join(",");
@@ -129,7 +131,10 @@ export default function BusinessDetailPage() {
                       <>Check its KYB (CAC record and director) and contact details first.</>
                     ) : (
                       <>
-                        The owner hasn&apos;t done KYB, so you are approving it from the
+                        {kybChecking
+                          ? "The owner's KYB is still being checked, "
+                          : "The owner hasn't done KYB, "}
+                        so you are approving it from the
                         documents uploaded to its Documents card (at least one is required).
                         Check them first; your reason is kept in the audit log.
                       </>
@@ -239,6 +244,10 @@ export default function BusinessDetailPage() {
           {kybReady
             ? <>Waiting for approval by a COMPLIANCE admin other than the one who
               created it{ownCreation ? " (you)" : ""}.</>
+            : kybChecking
+            ? <>The owner submitted the KYB; Vmonie is checking it with the CAC and BVN
+              registries (Dojah), and retries while they are down. Approve once it is
+              checked, or from uploaded documents meanwhile.</>
             : <>Waiting for the business owner to verify the business (KYB) in
               their dashboard: invite an owner if there isn&apos;t one. Or upload its
               documents (CAC, a director&apos;s ID) to the Documents card and approve
@@ -304,7 +313,7 @@ export default function BusinessDetailPage() {
 
 const KYB_LABEL: Record<BusinessKyb["status"], string> = {
   NOT_STARTED: "Not started",
-  COMPANY_FOUND: "Company found, director not confirmed",
+  COMPANY_FOUND: "Not finished (older KYB)",
   SUBMITTED: "Submitted",
 };
 
@@ -333,7 +342,13 @@ function KybCard({
       title={
         <span className="inline-flex items-center gap-2">
           KYB{" "}
-          <Badge>{kyb.verifiedByStaff ? "Verified by staff" : KYB_LABEL[kyb.status]}</Badge>
+          <Badge>
+            {kyb.verifiedByStaff
+              ? "Verified by staff"
+              : kyb.status === "SUBMITTED" && kyb.checking
+                ? "Submitted, checking"
+                : KYB_LABEL[kyb.status]}
+          </Badge>
         </span>
       }
       actions={
@@ -351,9 +366,33 @@ function KybCard({
         )
       }
     >
-      {!c ? (
+      {kyb.status === "SUBMITTED" && kyb.checking ? (
+        <div className="space-y-3">
+          <Alert tone="info">
+            Checking with Dojah (CAC record and BVN)
+            {(kyb.checkAttempts ?? 0) > 1
+              ? `: tried ${kyb.checkAttempts} times, the registries were down. It keeps retrying.`
+              : "."}
+          </Alert>
+          <KeyValues
+            rows={[
+              ["Number", `${kyb.rcNumber ?? "—"} (${kyb.companyType ?? "—"})`],
+              [
+                "Director",
+                kyb.director
+                  ? `${kyb.director.firstName} ${kyb.director.lastName}, ${kyb.director.bvnLast4 ? `BVN ending ${kyb.director.bvnLast4}` : "from uploaded documents"}`
+                  : "—",
+              ],
+              ["Submitted", kyb.submittedAt ? formatDateTime(kyb.submittedAt) : "—"],
+            ]}
+          />
+        </div>
+      ) : !c ? (
         <p className="text-sm text-muted">
-          The owner hasn&apos;t looked up the company yet. {kyb.lookupsLeft} checks left.
+          {kyb.returnedReason
+            ? `The check sent the owner's KYB back to correct: ${kyb.returnedReason === "COMPANY_NOT_FOUND" ? "no such company on the CAC register" : "no such BVN"}. They were emailed.`
+            : "The owner hasn't submitted the KYB yet."}{" "}
+          {kyb.lookupsLeft} checks left.
         </p>
       ) : (
         <div className="space-y-4">
@@ -366,11 +405,11 @@ function KybCard({
           )}
           {kyb.flags?.includes("NAME_MISMATCH") && kyb.director && (
             <Alert tone="danger">
-              <strong>Review:</strong> the owner chose{" "}
+              <strong>Review:</strong> the owner named{" "}
               <strong>
                 {kyb.director.firstName} {kyb.director.lastName}
               </strong>{" "}
-              from CAC, but the BVN is registered to{" "}
+              as the director, but the BVN is registered to{" "}
               <strong>{kyb.director.bvnName ?? "someone else"}</strong>. Approve only if
               they are clearly the same person (a short name, a spelling, a
               married name); otherwise reopen the KYB.
@@ -378,8 +417,8 @@ function KybCard({
           )}
           {kyb.flags?.includes("DOCUMENTS_TO_CHECK") && kyb.director && (
             <Alert tone="danger">
-              <strong>Review:</strong> CAC lists no directors for this company, so the
-              owner uploaded the CAC document and the ID card of{" "}
+              <strong>Review:</strong> instead of a BVN, the owner uploaded the CAC
+              document and the ID card of{" "}
               <strong>
                 {kyb.director.firstName} {kyb.director.lastName}
               </strong>{" "}
@@ -390,14 +429,14 @@ function KybCard({
           )}
           {kyb.flags?.includes("DIRECTOR_NOT_ON_CAC") && kyb.director && (
             <Alert tone="danger">
-              <strong>Review:</strong> CAC&apos;s list of directors was unavailable when
-              the owner verified, so they typed{" "}
+              <strong>Review:</strong> the owner named{" "}
               <strong>
                 {kyb.director.firstName} {kyb.director.lastName}
               </strong>{" "}
-              themselves. The BVN was checked against that name, but not that this person
-              is on the CAC record: confirm it (a CAC status report, or the CAC portal)
-              before approving.
+              as the director, but that name is not among the people on the CAC record
+              below{c.affiliates.length === 0 ? " (CAC gave no list)" : ""}. The BVN was
+              checked against that name, not that this person is a director: confirm it (a
+              CAC status report, or the CAC portal) before approving.
             </Alert>
           )}
           {c.name.toUpperCase() !== businessName.toUpperCase() && (
