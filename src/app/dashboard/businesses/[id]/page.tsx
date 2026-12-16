@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "../../../../lib/api";
@@ -49,6 +50,8 @@ export default function BusinessDetailPage() {
   const allowed = me ? can(me.roles, "viewBusinesses") : false;
   const res = useResource<BusinessDetail>(allowed ? `/admin/businesses/${id}` : null);
   const b = res.data;
+  // Who the last "Resend approval email" went to, shown until the page reloads.
+  const [emailedTo, setEmailedTo] = useState<string[] | null>(null);
   useDocumentTitle(b ? b.name : "Business");
 
   const who = (adminId: string | null) =>
@@ -153,6 +156,25 @@ export default function BusinessDetailPage() {
             )}
             {b.status === "ACTIVE" && (
               <ConfirmAction
+                label="Resend approval email"
+                permission="resendApprovalEmail"
+                size="md"
+                title="Resend approval email"
+                description={
+                  <>
+                    Emails <strong>{b.name}</strong> that it is approved, with a link to
+                    its dashboard: its owners who have signed up, or its contact email
+                    ({b.contactEmail}) if none has.
+                  </>
+                }
+                onConfirm={() =>
+                  api.post<{ sentTo: string[] }>(`/admin/businesses/${b.id}/approval-email`)
+                }
+                onDone={(r) => setEmailedTo((r as { sentTo: string[] }).sentTo)}
+              />
+            )}
+            {b.status === "ACTIVE" && (
+              <ConfirmAction
                 label="Suspend"
                 permission="setBusinessStatus"
                 danger
@@ -207,6 +229,11 @@ export default function BusinessDetailPage() {
         }
       />
       <ErrorBox error={res.error} />
+      {emailedTo && (
+        <Alert tone="info" className="mb-4">
+          Approval email sent to {emailedTo.join(", ")}.
+        </Alert>
+      )}
       {b.status === "PENDING" && (
         <Alert tone="warning" className="mb-4">
           {kybReady
