@@ -38,6 +38,7 @@ interface PartnersState {
 
 const NAMES: Record<string, string> = {
   dutchman: "Dutchman Bridge",
+  bridge: "Dutchman Bridge (rails)",
   sagecloud: "SageCloud",
   fincra: "Fincra",
   vtung: "VTU.ng",
