@@ -22,6 +22,7 @@ import {
   BusinessTransactionsCard,
   VirtualAccountsCard,
   DiscountsCard,
+  PayInFeeCard,
   TopUpsCard,
 } from "../../../../components/business/MoneyCards";
 import {
@@ -234,6 +235,11 @@ export default function BusinessDetailPage() {
         <div className="grid gap-4 xl:grid-cols-2">
           <IpAllowlistCard key={ipKey} business={b} onChanged={res.reload} />
           <DiscountsCard key={discountKey} business={b} onChanged={res.reload} />
+          <PayInFeeCard
+            key={`${b.topUpFee?.feeBps}:${b.topUpFee?.maxMinor}`}
+            business={b}
+            onChanged={res.reload}
+          />
         </div>
         <WebhookCard business={b} onChanged={res.reload} />
         <TopUpsCard business={b} meId={me?.id} onChanged={res.reload} />

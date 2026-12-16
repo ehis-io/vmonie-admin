@@ -59,6 +59,7 @@ export const PERMISSIONS = {
   manageBusinessAccess: ["OPERATIONS"],
   viewBusinessWebhooks: ["SUPPORT", "OPERATIONS"],
   setBusinessDiscount: ["FINANCE"],
+  setBusinessTopUpFee: ["FINANCE"],
   recordBusinessTopUp: ["OPERATIONS", "FINANCE"],
   viewBusinessTopUps: ["OPERATIONS", "FINANCE"],
   decideBusinessTopUp: ["FINANCE"],

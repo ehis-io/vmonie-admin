@@ -763,7 +763,21 @@ export interface BusinessDetail extends BusinessListItem {
   hasWebhookSecret: boolean;
   apiKeys: BusinessApiKey[];
   discounts: BusinessDiscount[];
+  /** The pay-in fee on its deposits and top-ups. Absent from an older backend. */
+  topUpFee?: BusinessTopUpFee;
 }
+
+/** What a business pays on money in: its own rate and cap, or the default. */
+export interface BusinessTopUpFee {
+  /** False: the default (1%, at most ₦400). */
+  custom: boolean;
+  feeBps: number;
+  /** Kobo: the most one deposit is charged. */
+  maxMinor: string;
+}
+
+/** 10%: the backend refuses a pay-in fee above it. */
+export const MAX_TOP_UP_FEE_BPS = 1000;
 
 /** POST /:id/keys. `key` is returned this once; only its hash is kept. */
 export interface CreatedBusinessKey {
