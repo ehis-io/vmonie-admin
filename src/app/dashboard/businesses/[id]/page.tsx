@@ -22,6 +22,7 @@ import {
   BusinessTransactionsCard,
   VirtualAccountsCard,
   DiscountsCard,
+  PayInFeeCard,
   TopUpsCard,
 } from "../../../../components/business/MoneyCards";
 import {
@@ -86,23 +87,33 @@ export default function BusinessDetailPage() {
         description={`Business API account · created ${formatDateTime(b.createdAt)}`}
         actions={
           <>
-            {b.status === "PENDING" && kybReady && ownCreation && me && isOwner(me.roles) && (
+            {b.status === "PENDING" && ownCreation && me && isOwner(me.roles) && (
               <SelfApproveBusiness
                 businessId={b.id}
                 businessName={b.name}
+                withoutKyb={!kybReady}
                 onDone={res.reload}
               />
             )}
-            {b.status === "PENDING" && !(kybReady && ownCreation && me && isOwner(me.roles)) && (
+            {b.status === "PENDING" && !(ownCreation && me && isOwner(me.roles)) && (
               <ConfirmAction
                 label="Approve"
                 permission="approveBusiness"
                 disabledReason={
-                  !kybReady
-                    ? "Waiting for the business to finish its KYB in the dashboard"
-                    : ownCreation
-                      ? "You created this business; a different person must approve it (four-eyes)"
-                      : undefined
+                  ownCreation
+                    ? "You created this business; a different person must approve it (four-eyes)"
+                    : undefined
+                }
+                textField={
+                  kybReady
+                    ? undefined
+                    : {
+                        label:
+                          "Why the uploaded documents verify this business (at least 10 characters)",
+                        minLength: 10,
+                        placeholder:
+                          "e.g. CAC certificate RC1234567 and the director's NIN slip checked",
+                      }
                 }
                 variant="primary"
                 size="md"
@@ -110,8 +121,16 @@ export default function BusinessDetailPage() {
                 description={
                   <>
                     <strong>{b.name}</strong> becomes Active: its wallet opens, it
-                    can be funded, and its API keys start working. Check its
-                    KYB (CAC record and director) and contact details first.
+                    can be funded, and its API keys start working.{" "}
+                    {kybReady ? (
+                      <>Check its KYB (CAC record and director) and contact details first.</>
+                    ) : (
+                      <>
+                        The owner hasn&apos;t done KYB, so you are approving it from the
+                        documents uploaded to its Documents card (at least one is required).
+                        Check them first; your reason is kept in the audit log.
+                      </>
+                    )}
                     {(b.kyb.flags?.length ?? 0) > 0 && (
                       <>
                         {" "}
@@ -123,7 +142,12 @@ export default function BusinessDetailPage() {
                     )}
                   </>
                 }
-                onConfirm={() => api.post(`/admin/businesses/${b.id}/approve`)}
+                onConfirm={({ text }) =>
+                  api.post(
+                    `/admin/businesses/${b.id}/approve`,
+                    kybReady ? {} : { staffKybReason: text },
+                  )
+                }
                 onDone={res.reload}
               />
             )}
@@ -189,7 +213,9 @@ export default function BusinessDetailPage() {
             ? <>Waiting for approval by a COMPLIANCE admin other than the one who
               created it{ownCreation ? " (you)" : ""}.</>
             : <>Waiting for the business owner to verify the business (KYB) in
-              their dashboard: invite an owner if there isn&apos;t one.</>}{" "}
+              their dashboard: invite an owner if there isn&apos;t one. Or upload its
+              documents (CAC, a director&apos;s ID) to the Documents card and approve
+              it from them.</>}{" "}
           It cannot be funded or call the API until it is approved.
         </Alert>
       )}
@@ -234,6 +260,11 @@ export default function BusinessDetailPage() {
         <div className="grid gap-4 xl:grid-cols-2">
           <IpAllowlistCard key={ipKey} business={b} onChanged={res.reload} />
           <DiscountsCard key={discountKey} business={b} onChanged={res.reload} />
+          <PayInFeeCard
+            key={`${b.topUpFee?.feeBps}:${b.topUpFee?.maxMinor}`}
+            business={b}
+            onChanged={res.reload}
+          />
         </div>
         <WebhookCard business={b} onChanged={res.reload} />
         <TopUpsCard business={b} meId={me?.id} onChanged={res.reload} />
@@ -274,7 +305,8 @@ function KybCard({
     <Card
       title={
         <span className="inline-flex items-center gap-2">
-          KYB <Badge>{KYB_LABEL[kyb.status]}</Badge>
+          KYB{" "}
+          <Badge>{kyb.verifiedByStaff ? "Verified by staff" : KYB_LABEL[kyb.status]}</Badge>
         </span>
       }
       actions={

@@ -3,7 +3,7 @@
 import React, { useRef, useState } from "react";
 import { api, describeError } from "../../lib/api";
 import { Modal } from "../Modal";
-import { Button, TextInput } from "../ui";
+import { Button, TextArea, TextInput } from "../ui";
 
 /**
  * A super admin approving a business they created: no second admin, but a
@@ -13,12 +13,17 @@ import { Button, TextInput } from "../ui";
 export function SelfApproveBusiness({
   businessId,
   businessName,
+  withoutKyb = false,
   onDone,
 }: {
   businessId: string;
   businessName: string;
+  /** The owner has not done KYB: approve from the documents staff uploaded, with a reason. */
+  withoutKyb?: boolean;
   onDone: () => void;
 }) {
+  const [reason, setReason] = useState("");
+  const reasonOk = !withoutKyb || reason.trim().length >= 10;
   const [open, setOpen] = useState(false);
   const [challenge, setChallenge] = useState<{ challengeId: string; sentTo: string } | null>(
     null,
@@ -63,7 +68,11 @@ export function SelfApproveBusiness({
     e.stopPropagation();
     if (!challenge || !/^\d{6}$/.test(code)) return;
     return run(async () => {
-      await api.post(base, { challengeId: challenge.challengeId, code });
+      await api.post(base, {
+        challengeId: challenge.challengeId,
+        code,
+        ...(withoutKyb ? { staffKybReason: reason.trim() } : {}),
+      });
       setOpen(false);
       setChallenge(null);
       setCode("");
@@ -85,6 +94,16 @@ export function SelfApproveBusiness({
               confirm with a code we email you instead of a second approver. This is
               recorded in the audit log.
             </p>
+            {withoutKyb && (
+              <TextArea
+                label="Why the uploaded documents verify this business (at least 10 characters)"
+                value={reason}
+                maxLength={500}
+                onChange={(e) => setReason(e.target.value)}
+                disabled={busy}
+                placeholder="e.g. CAC certificate RC1234567 and the director's NIN slip checked"
+              />
+            )}
             {challenge ? (
               <>
                 <TextInput
@@ -120,7 +139,12 @@ export function SelfApproveBusiness({
                 Cancel
               </Button>
               {challenge ? (
-                <Button type="submit" variant="primary" busy={busy} disabled={code.length !== 6}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  busy={busy}
+                  disabled={code.length !== 6 || !reasonOk}
+                >
                   Approve
                 </Button>
               ) : (
