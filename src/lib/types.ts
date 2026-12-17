@@ -779,7 +779,7 @@ export interface BusinessDetail extends BusinessListItem {
 
 /** What a business pays on money in: its own rate and cap, or the default. */
 export interface BusinessTopUpFee {
-  /** False: the default (1%, at most ₦400). */
+  /** False: the default (0.7%, at most ₦200). */
   custom: boolean;
   feeBps: number;
   /** Kobo: the most one deposit is charged. */
@@ -868,7 +868,7 @@ export interface BusinessTopUp {
   businessId: string;
   /** What the business sent. */
   amountMinor: string;
-  /** Top-up fee (1%, at most ₦400): charged on approval, due if pending, 0 if rejected. */
+  /** Top-up fee (0.7%, at most ₦200): charged on approval, due if pending, 0 if rejected. */
   feeMinor: string;
   /** What reaches the wallet: amount − fee. */
   creditMinor: string;

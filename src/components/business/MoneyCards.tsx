@@ -270,8 +270,8 @@ export function PayInFeeCard({
               title="Back to the default pay-in fee"
               description={
                 <>
-                  {business.name} will pay the default pay-in fee (1%, at most
-                  ₦400) on each deposit from now on.
+                  {business.name} will pay the default pay-in fee (0.7%, at most
+                  ₦200) on each deposit from now on.
                 </>
               }
               onConfirm={() =>
