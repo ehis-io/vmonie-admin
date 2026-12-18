@@ -7,6 +7,7 @@ import { formatDateTime, humanize } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
 import type {
   BusinessDetail,
+  BusinessService,
   BusinessWebhookDelivery,
   BusinessWebhookResult,
   BusinessWebhookTestResult,
@@ -27,6 +28,95 @@ import {
   TextInput,
 } from "../ui";
 import { withBusinessAccessCode } from "../../lib/businessAccess";
+
+const SERVICES: { key: BusinessService; name: string; what: string }[] = [
+  { key: "BILLS", name: "Bills", what: "airtime, data, TV and electricity" },
+  {
+    key: "VIRTUAL_ACCOUNTS",
+    name: "Virtual accounts",
+    what: "account numbers for its users, paid into its wallet",
+  },
+];
+
+/**
+ * The API services the business pays for. A service switched off answers
+ * SERVICE_NOT_ENABLED; its wallet, and money paid into accounts it already
+ * opened, keep working.
+ */
+export function ServicesCard({
+  business,
+  onChanged,
+}: {
+  business: BusinessDetail;
+  onChanged: () => void;
+}) {
+  const current = business.services ?? SERVICES.map((s) => s.key);
+  const [draft, setDraft] = useState<BusinessService[]>(current);
+  const canEdit = useCan("setBusinessServices");
+  const unchanged =
+    draft.length === current.length && draft.every((s) => current.includes(s));
+  const names = (list: BusinessService[]) =>
+    list.length
+      ? SERVICES.filter((s) => list.includes(s.key))
+          .map((s) => s.name)
+          .join(" and ")
+      : "none (wallet only)";
+
+  return (
+    <Card
+      title="Services"
+      actions={
+        <ConfirmAction
+          label="Save services"
+          permission="setBusinessServices"
+          disabledReason={unchanged ? "No changes" : undefined}
+          variant="primary"
+          title="Change services"
+          description={
+            <>
+              {business.name} will be able to use{" "}
+              <strong>{names(draft)}</strong>. Calls to a service switched off
+              are refused; its wallet keeps working. Its owners are emailed.
+            </>
+          }
+          onConfirm={() =>
+            api.put(`/admin/businesses/${business.id}/services`, {
+              services: draft,
+            })
+          }
+          onDone={onChanged}
+        />
+      }
+    >
+      <p className="mb-3 text-sm text-muted">
+        What this business has subscribed to. Its wallet is always on.
+      </p>
+      <div className="space-y-2">
+        {SERVICES.map((s) => (
+          <label key={s.key} className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={draft.includes(s.key)}
+              disabled={!canEdit}
+              onChange={(e) =>
+                setDraft((d) =>
+                  e.target.checked
+                    ? [...d, s.key]
+                    : d.filter((x) => x !== s.key),
+                )
+              }
+            />
+            <span>
+              <strong>{s.name}</strong>
+              <span className="block text-muted">{s.what}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </Card>
+  );
+}
 
 /** The same settings are self-service in the business's own dashboard. */
 function SelfServiceNote({ what }: { what: string }) {

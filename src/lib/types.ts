@@ -769,6 +769,8 @@ export interface BusinessDetail extends BusinessListItem {
   kyb: BusinessKyb;
   /** IPs or CIDR ranges API calls may come from. Empty = any address. */
   ipAllowlist: string[];
+  /** The API services it may use; its wallet is always on. */
+  services?: BusinessService[];
   webhookUrl: string | null;
   hasWebhookSecret: boolean;
   apiKeys: BusinessApiKey[];
@@ -956,3 +958,6 @@ export interface BillCommissionReport {
   };
   byBiller: BillCommissionRow[];
 }
+
+/** An API service staff switch on or off per business. */
+export type BusinessService = "BILLS" | "VIRTUAL_ACCOUNTS";

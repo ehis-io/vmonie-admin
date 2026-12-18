@@ -60,6 +60,8 @@ export const PERMISSIONS = {
   viewBusinessWebhooks: ["SUPPORT", "OPERATIONS"],
   setBusinessDiscount: ["FINANCE"],
   setBusinessTopUpFee: ["FINANCE"],
+  // Which API services a business may use (Bills, Virtual accounts).
+  setBusinessServices: ["OPERATIONS", "FINANCE"],
   resendApprovalEmail: ["COMPLIANCE", "OPERATIONS"],
   recordBusinessTopUp: ["OPERATIONS", "FINANCE"],
   viewBusinessTopUps: ["OPERATIONS", "FINANCE"],
