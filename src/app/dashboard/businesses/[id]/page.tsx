@@ -14,6 +14,7 @@ import { ConfirmAction } from "../../../../components/ConfirmAction";
 import {
   ApiKeysCard,
   IpAllowlistCard,
+  ServicesCard,
   WebhookCard,
 } from "../../../../components/business/AccessCards";
 import { SelfApproveBusiness } from "../../../../components/business/SelfApproveBusiness";
@@ -292,6 +293,11 @@ export default function BusinessDetailPage() {
         />
         <DocumentsCard businessId={b.id} />
         <UsersCard business={b} />
+        <ServicesCard
+          key={(b.services ?? []).join(",")}
+          business={b}
+          onChanged={res.reload}
+        />
         <ApiKeysCard business={b} onChanged={res.reload} />
         <div className="grid gap-4 xl:grid-cols-2">
           <IpAllowlistCard key={ipKey} business={b} onChanged={res.reload} />
